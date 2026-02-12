@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CART // KGN FOOTWEAR</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Cart Specific Dark Overrides */
+        .cart-container {
+            background: rgba(15, 15, 15, 0.8);
+            border: 1px solid var(--line-color);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+        }
+
+        .cart-item {
+            border-bottom: 1px solid var(--line-color);
+        }
+
+        .qty-btn {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .qty-btn:hover {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .item-warning {
+            color: #FF0055;
+            /* Cyberpunk Red */
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.8rem;
+        }
+
+        .total-row {
+            font-family: var(--font-heading);
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot" data-cursor-dot></div>
+    <div class="cursor-outline" data-cursor-outline></div>
+    <div class="grid-bg"></div>
+
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo">KGN // FOOTWEAR</a>
+            <ul class="nav-links">
+                <li><a href="index.html#catalog" class="nav-link">RETURN TO GRID</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="catalog-section" style="padding-top: 8rem;">
+        <div class="container">
+            <h1 class="section-title" style="margin-bottom: 2rem;">REQ_MANIFEST // CART</h1>
+
+            <div class="cart-container" style="padding: 2rem; border-radius: 0;">
+                <div id="cart-items">
+                    <!-- Dynamic -->
+                </div>
+
+                <div class="cart-summary" style="border-top-color: var(--line-color);">
+                    <div class="total-row" style="font-size: 2rem;">
+                        TOTAL: <span id="cart-total">₹0</span>
+                    </div>
+                    <div id="moq-alert" style="color: #FF0055; margin-bottom: 1rem; font-family: var(--font-heading);">
+                        <i class="fa-solid fa-triangle-exclamation"></i> ERROR: WHOLESALE PROTOCOL REQUIRES MIN 4
+                        PAIRS/STYLE
+                    </div>
+
+                    <a href="index.html" class="btn-add-mini"
+                        style="text-decoration: none; display: inline-block; margin-right: 1rem;">
+                        < CONTINUE SEARCH </a>
+
+                            <button id="checkout-btn" class="btn-tech" disabled
+                                onclick="window.location.href='checkout.html'">
+                                INITIATE CHECKOUT >
+                            </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/animations.js"></script>
+    <script>
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartTotalEl = document.getElementById('cart-total');
+        const checkoutBtn = document.getElementById('checkout-btn');
+        const moqAlert = document.getElementById('moq-alert');
+
+        function renderCartPage() {
+            const cart = CartManager.getCart();
+            const validation = CartManager.validateMOQ();
+            const allValid = CartManager.isCartValid();
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '<p style="text-align:center; padding: 4rem; color: var(--text-muted); font-family: var(--font-heading);">DATABASE EMPTY</p>';
+                cartTotalEl.textContent = '₹0';
+                checkoutBtn.disabled = true;
+                checkoutBtn.style.opacity = '0.3';
+                moqAlert.style.display = 'none';
+                return;
+            }
+
+            cartItemsContainer.innerHTML = cart.map(item => {
+                const isValid = validation.find(v => v.id === item.id)?.isValid;
+                return `
+                <div class="cart-item" style="display: grid; grid-template-columns: 80px 1fr auto; gap: 2rem; padding: 1.5rem 0; align-items: start;">
+                    <img src="${item.image}" style="width: 80px; height: 80px; object-fit: cover; filter: grayscale(100%); border: 1px solid var(--line-color);">
+                    
+                    <div>
+                        <h3 style="font-family: var(--font-heading); font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-main);">${item.name}</h3>
+                        <div style="color: var(--primary); font-family: var(--font-body); letter-spacing: 0.1em;">
+                            ₹${item.price} x ${item.quantity} UNITS
+                        </div>
+                        ${!isValid ? `<div class="item-warning">[ ! ] QUANTITY BELOW THRESHOLD (REQ: 4)</div>` : ''}
+                    </div>
+
+                    <div style="text-align: right;">
+                        <div class="qty-controls" style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-bottom: 0.5rem;">
+                            <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
+                            <span style="font-family: var(--font-heading); width: 30px; text-align: center;">${item.quantity}</span>
+                            <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+                        </div>
+                        <button onclick="removeItem(${item.id})" style="background: none; border: none; color: var(--text-muted); font-size: 0.8rem; letter-spacing: 0.1em; cursor: pointer;">[ DELETE ]</button>
+                    </div>
+                </div>
+            `}).join('');
+
+            cartTotalEl.textContent = '₹' + CartManager.getTotalPrice();
+
+            if (allValid) {
+                checkoutBtn.disabled = false;
+                checkoutBtn.style.opacity = '1';
+                checkoutBtn.style.cursor = 'none'; // Keep custom cursor
+                moqAlert.style.display = 'none';
+            } else {
+                checkoutBtn.disabled = true;
+                checkoutBtn.style.opacity = '0.3';
+                checkoutBtn.style.cursor = 'not-allowed';
+                moqAlert.style.display = 'block';
+            }
+        }
+
+        window.updateQty = function (id, change) {
+            CartManager.updateQuantity(id, change);
+            renderCartPage();
+        };
+
+        window.removeItem = function (id) {
+            CartManager.removeItem(id);
+            renderCartPage();
+        };
+
+        renderCartPage();
+    </script>
+</body>
+
+</html>

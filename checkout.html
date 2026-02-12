@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHECKOUT // KGN FOOTWEAR</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .form-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line-color);
+            color: var(--text-main);
+            font-family: var(--font-body);
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+            outline: none;
+        }
+
+        label {
+            color: var(--text-muted);
+            font-family: var(--font-heading);
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+        }
+
+        .order-summary {
+            background: rgba(15, 15, 15, 0.9);
+            border: 1px solid var(--primary);
+            color: var(--text-main);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot" data-cursor-dot></div>
+    <div class="cursor-outline" data-cursor-outline></div>
+    <div class="grid-bg"></div>
+
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo">KGN // FOOTWEAR</a>
+        </div>
+    </header>
+
+    <div class="container checkout-layout" style="padding-top: 8rem;">
+        <div class="checkout-form">
+            <h2 class="section-title" style="font-size: 2.5rem; margin-bottom: 2rem;">SHIPPING_DATA</h2>
+
+            <form id="order-form" onsubmit="handleOrder(event)">
+                <div class="form-group">
+                    <label>IDENTITY (NAME)</label>
+                    <input type="text" class="form-input" required placeholder="> Enter name">
+                </div>
+                <!-- Other fields similar structure -->
+                <div class="form-group">
+                    <label>BUSINESS ENTITY</label>
+                    <input type="text" class="form-input" required placeholder="> Business name">
+                </div>
+                <div class="form-group">
+                    <label>COMMS (PHONE)</label>
+                    <input type="tel" class="form-input" required placeholder="> +91 XXXXX XXXXX">
+                </div>
+                <div class="form-group">
+                    <label>COORDINATES (ADDRESS)</label>
+                    <textarea class="form-input" rows="3" required placeholder="> Full address"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>SECTOR (CITY)</label>
+                    <input type="text" class="form-input" required>
+                </div>
+
+                <h3 style="font-family: var(--font-heading); margin: 2rem 0 1rem; color: var(--primary);">
+                    PAYMENT_PROTOCOL</h3>
+                <div class="form-group" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <label
+                        style="border: 1px solid var(--line-color); padding: 1rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="radio" name="payment" value="upi" checked>
+                        <span style="color: var(--text-main);">UPI / DIGITAL WALLET</span>
+                    </label>
+                    <label
+                        style="border: 1px solid var(--line-color); padding: 1rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="radio" name="payment" value="bank">
+                        <span style="color: var(--text-main);">BANK TRANSFER</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-tech" style="width: 100%; margin-top: 2rem; text-align: center;">
+                    EXECUTE ORDER <span id="pay-amount"></span>
+                </button>
+            </form>
+        </div>
+
+        <div class="order-summary" style="padding: 2rem;">
+            <h3 style="font-family: var(--font-heading); color: var(--primary); margin-bottom: 1.5rem;">MANIFEST SUMMARY
+            </h3>
+            <div id="summary-items"
+                style="border-bottom: 1px solid var(--line-color); padding-bottom: 1rem; margin-bottom: 1rem; font-family: var(--font-body);">
+                <!-- Dynamic -->
+            </div>
+            <div
+                style="display: flex; justify-content: space-between; font-family: var(--font-heading); font-size: 1.5rem;">
+                <span>TOTAL</span>
+                <span id="final-total" style="color: var(--primary);"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Processing Overlay -->
+    <div id="processing-overlay"
+        style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: #000; z-index: 200; align-items: center; justify-content: center; flex-direction: column;">
+        <i class="fa-solid fa-circle-notch fa-spin"
+            style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+        <h2 style="font-family: var(--font-heading); letter-spacing: 0.2em;">PROCESSING TRANSACTION...</h2>
+        <p style="color: var(--text-muted);">ESTABLISHING SECURE CONNECTION</p>
+    </div>
+
+    <script src="js/cart.js"></script>
+    <script src="js/animations.js"></script>
+    <script>
+        if (!CartManager.isCartValid()) {
+            window.location.href = 'cart.html';
+        }
+
+        const cart = CartManager.getCart();
+        const total = CartManager.getTotalPrice();
+
+        document.getElementById('pay-amount').textContent = ' > ₹' + total;
+        document.getElementById('final-total').textContent = '₹' + total;
+        document.getElementById('summary-items').innerHTML = cart.map(item => `
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>${item.name} <span style="color: var(--text-muted);">x${item.quantity}</span></span>
+                <span>₹${item.price * item.quantity}</span>
+            </div>
+        `).join('');
+
+        function handleOrder(e) {
+            e.preventDefault();
+            const overlay = document.getElementById('processing-overlay');
+            overlay.style.display = 'flex';
+
+            setTimeout(() => {
+                CartManager.clearCart();
+                overlay.innerHTML = `
+                    <i class="fa-solid fa-check-circle" style="font-size: 4rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h2 style="font-family: var(--font-heading);">ORDER CONFIRMED</h2>
+                    <p style="color: var(--text-muted);">REFERENCE ID: KGN-${Date.now().toString().slice(-6)}</p>
+                `;
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 3000);
+            }, 2000);
+        }
+    </script>
+</body>
+
+</html>
